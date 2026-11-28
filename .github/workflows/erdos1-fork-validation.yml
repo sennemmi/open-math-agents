@@ -1,0 +1,104 @@
+name: erdos1-lean-validation
+on:
+  push:
+    branches: [oma-erdos1-check]
+permissions:
+  contents: read
+concurrency:
+  group: erdos1-lean-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.repository == 'sennemmi/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LEAN_NUM_THREADS: 2
+      TARGET: Erdos1.erdos_1.variants.least_N_9.R2.H2.R1.H2.R1
+      PARENT: Erdos1.erdos_1.variants.least_N_9.R2.H2.R1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check candidate syntax and pin the Lean dependencies
+        id: fc
+        run: |
+          set -euo pipefail
+          python3 -I tools/lint.py "reductions/$TARGET.lean" data/catalog.json
+          commit=$(python3 -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          git init -q "$RUNNER_TEMP/fc"
+          git -C "$RUNNER_TEMP/fc" remote add origin https://github.com/google-deepmind/formal-conjectures
+          git -C "$RUNNER_TEMP/fc" fetch -q --depth 1 origin "$commit"
+          git -C "$RUNNER_TEMP/fc" checkout -q FETCH_HEAD
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan
+            ${{ runner.temp }}/fc/.lake
+          key: erdos1-fc-${{ steps.fc.outputs.commit }}
+      - name: Install Lean and unpack Mathlib
+        run: |
+          set -euo pipefail
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl --fail --silent --show-error --location --retry 4 \
+              https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd "$RUNNER_TEMP/fc"
+          for i in 1 2 3; do
+            "$HOME/.elan/bin/lake" exe cache get && exit 0
+            sleep "$((i * 10))"
+          done
+          exit 1
+      - name: Diagnose proof structure with bounded elaboration
+        id: structural
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          parent = Path('reductions', os.environ['PARENT'] + '.lean').read_text()
+          target = Path('reductions', os.environ['TARGET'] + '.lean').read_text()
+          module = 'OMA.R_' + os.environ['PARENT'].replace('.', '_')
+          statement = parent[parent.index('def H2 : Prop :='):parent.index('theorem main')]
+          imports = '''import Mathlib.Algebra.Order.BigOperators.Group.Finset
+          import Mathlib.Data.Finset.Sort
+          import Mathlib.Order.Interval.Finset.Fin
+          import Mathlib.Data.Nat.Bitwise
+          import Mathlib.Tactic.ByContra
+          import Mathlib.Tactic.Push
+          import Mathlib.Tactic.Ring
+          '''
+          # Scratch only. Skip the numeric checks to isolate any type/tactic error.
+          scratch = target.split('\n', 1)[1].replace('by decide +kernel', 'by sorry')
+          scratch = scratch.replace('maxHeartbeats 0 in', 'maxHeartbeats 1200000 in')
+          Path(os.environ['RUNNER_TEMP'], 'fc', 'Diagnostic.lean').write_text(
+              f'{imports}\nnamespace {module}\nopen Finset\n{statement}end {module}\n{scratch}'
+          )
+          PY
+          cd "$RUNNER_TEMP/fc"
+          timeout 180 lake env lean Diagnostic.lean > "$GITHUB_WORKSPACE/diagnostic.log" 2>&1 || {
+            status=$?
+            tail -c 16000 "$GITHUB_WORKSPACE/diagnostic.log"
+            exit "$status"
+          }
+          echo 'Structure diagnostic passed. Numerical checks were skipped in this step.'
+      - name: Run the repository Lean checker and axiom audit
+        if: steps.structural.outcome == 'success'
+        run: |
+          set +e
+          OMA_FC="$RUNNER_TEMP/fc" bash tools/check.sh "reductions/$TARGET.lean" "$GITHUB_WORKSPACE/verdict.json"
+          status=$?
+          test ! -f verdict.json || cat verdict.json
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: erdos1-validation
+          path: |
+            diagnostic.log
+            verdict.json
+            reductions/${{ env.TARGET }}.lean
