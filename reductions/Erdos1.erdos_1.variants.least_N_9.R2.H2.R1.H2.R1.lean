@@ -16,7 +16,7 @@ to minimum 1. A common shift encodes the cardinality of each subset in its
 sum. The kernel computes only the searches for these short intervals. -/
 private theorem span_certificate (k B : ℕ)
     (hkB : (k = 4 ∧ B = 3) ∨ (k = 5 ∧ B = 6) ∨ (k = 6 ∧ B = 12) ∨
-      (k = 7 ∧ B = 21) ∨ (k = 8 ∧ B = 39))
+      (k = 7 ∧ B = 21))
     (A : Finset ℕ) (lo : ℕ) (hlo : lo ∈ A) (hA : A ⊆ Icc lo (lo + B))
     (hc : A.card = k) :
     ¬ (∀ S ⊆ A, ∀ T ⊆ A, S.card = T.card → S.sum id = T.sum id → S = T) := by
@@ -287,7 +287,7 @@ private theorem span_certificate (k B : ℕ)
     rw [← pseudo_map_add_iff C lo, heq, pseudo_map_add_iff]
     exact hP
 
-  rcases hkB with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  rcases hkB with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact obstruction_on_interval (no_normalized_of_search_false 3 4 (by decide +kernel))
       A lo hlo hA hc
   · exact obstruction_on_interval (no_normalized_of_search_false 4 7 (by decide +kernel))
@@ -296,15 +296,13 @@ private theorem span_certificate (k B : ℕ)
       A lo hlo hA hc
   · exact obstruction_on_interval (no_normalized_of_search_false 6 22 (by decide +kernel))
       A lo hlo hA hc
-  · exact obstruction_on_interval (no_normalized_of_search_false 7 40 (by decide +kernel))
-      A lo hlo hA hc
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
 private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.card = 9)
     (hm : ∃ a ∈ A, 157 ≤ a) (hd : ∀ S ⊆ A, ∀ T ⊆ A, S.sum id = T.sum id → S = T)
     (hs : 511 ≤ A.sum id) (hq : 87381 ≤ ∑ a ∈ A, a ^ 2) :
-    106 ≤ (A.orderIsoOfFin hc (7 : Fin 9)).val := by
+    103 ≤ (A.orderIsoOfFin hc (7 : Fin 9)).val := by
   let distance : ℕ → ℕ := fun
     | 0 => 0
     | 1 => 1
@@ -313,7 +311,7 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
     | 4 => 7
     | 5 => 13
     | 6 => 22
-    | _ => 40
+    | _ => 23
 
   let DistinctSums (A : Finset ℕ) : Prop :=
     ∀ S ⊆ A, ∀ T ⊆ A, S.sum id = T.sum id → S = T
@@ -324,16 +322,16 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
 
   have interval_distance (f : Fin 9 → ℕ) (hf : StrictAnti f)
       (hd : DistinctSums (Finset.univ.image f)) (i j : Fin 9) (hij : i ≤ j)
-      (hshort : j.val - i.val ≤ 7) : f j + distance (j.val - i.val) ≤ f i := by
+      (hshort : j.val - i.val ≤ 6) : f j + distance (j.val - i.val) ≤ f i := by
     let k := j.val - i.val
     have hanti : f j ≤ f i := hf.antitone hij
-    have hspec : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by
-      change j.val - i.val ≤ 7 at hshort
+    have hspec : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by
+      change j.val - i.val ≤ 6 at hshort
       dsimp [k]
       omega
     have span (B : ℕ) (hB : B + 1 = distance k)
         (hcb : (k + 1 = 4 ∧ B = 3) ∨ (k + 1 = 5 ∧ B = 6) ∨
-          (k + 1 = 6 ∧ B = 12) ∨ (k + 1 = 7 ∧ B = 21) ∨ (k + 1 = 8 ∧ B = 39)) :
+          (k + 1 = 6 ∧ B = 12) ∨ (k + 1 = 7 ∧ B = 21)) :
         f j + distance k ≤ f i := by
       by_contra! h
       let C := (Icc i j).image f
@@ -353,7 +351,7 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
       exact span_certificate (k + 1) B hcb C (f j) hjC hbound hCcard
         (fun S hS T hT _ hst => hd S (hS.trans hsub) T (hT.trans hsub) hst)
     change f j + distance k ≤ f i
-    rcases hspec with h | h | h | h | h | h | h | h
+    rcases hspec with h | h | h | h | h | h | h
     · simpa [h, distance] using hanti
     · have hij' : i < j := by change i.val < j.val; dsimp [k] at h; omega
       simpa [h, distance] using Nat.succ_le_of_lt (hf hij')
@@ -368,25 +366,25 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
     · exact span 6 (by simp [h, distance]) (by simp [h])
     · exact span 12 (by simp [h, distance]) (by simp [h])
     · exact span 21 (by simp [h, distance]) (by simp [h])
-    · exact span 39 (by simp [h, distance]) (by simp [h])
 
   have all_distances (f : Fin 9 → ℕ) (hf : StrictAnti f)
       (hd : DistinctSums (Finset.univ.image f)) (i j : Fin 9) (hij : i ≤ j) :
       f j + distance (j.val - i.val) ≤ f i := by
-    by_cases hs : j.val - i.val ≤ 7
+    by_cases hs : j.val - i.val ≤ 6
     · exact interval_distance f hf hd i j hij hs
-    · have hi : i = 0 := Fin.ext (by omega)
-      have hj : j = 8 := Fin.ext (by omega)
-      subst i
-      subst j
-      have hstep : f 8 + 40 ≤ f 1 :=
-        interval_distance f hf hd 1 8 (by decide) (by decide)
-      exact hstep.trans (hf.antitone (by decide : (0 : Fin 9) ≤ 1))
+    · let t : Fin 9 := ⟨i.val + 6, by omega⟩
+      have hit : i ≤ t := by change i.val ≤ i.val + 6; omega
+      have htj : t < j := by change i.val + 6 < j.val; omega
+      have hval : t.val - i.val = 6 := by change i.val + 6 - i.val = 6; omega
+      have hstep := interval_distance f hf hd i t hit (by omega)
+      have hlt := hf htj
+      have hcases : j.val - i.val = 7 ∨ j.val - i.val = 8 := by omega
+      rw [hval, show distance 6 = 22 from rfl] at hstep
+      rcases hcases with hd | hd <;> rw [hd] <;> change f j + 23 ≤ f i <;> omega
 
-  let rec GapList (xs : List ℕ) : Prop :=
-    match xs with
-    | [] => True
-    | x :: xs => (∀ i (hi : i < xs.length), xs[i] + distance (i + 1) ≤ x) ∧ GapList xs
+  let GapList (xs : List ℕ) : Prop :=
+    List.rec (motive := fun _ => Prop) True
+      (fun x xs ih => (∀ i (hi : i < xs.length), xs[i] + distance (i + 1) ≤ x) ∧ ih) xs
 
   have gapList_ofFn {n : ℕ} (f : Fin n → ℕ)
       (h : ∀ i j : Fin n, i ≤ j → f j + distance (j.val - i.val) ≤ f i) :
@@ -408,16 +406,14 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
           omega
         simpa only [Fin.val_succ, Nat.add_sub_add_right] using h i.succ j.succ hs
 
-  let rec capped (xs cs : List ℕ) : Prop :=
-    match xs, cs with
-    | x :: xs, c :: cs => x ≤ c ∧ capped xs cs
-    | [], [] => True
-    | _, _ => False
+  let capped (xs cs : List ℕ) : Prop :=
+    List.rec (motive := fun _ => List ℕ → Prop)
+      (fun cs => match cs with | [] => True | _ :: _ => False)
+      (fun x _ ih cs => match cs with | [] => False | c :: cs => x ≤ c ∧ ih cs) xs cs
 
-  let rec lowerCaps (x i : ℕ) (cs : List ℕ) : List ℕ :=
-    match cs with
-    | [] => []
-    | c :: cs => min c (x - distance i) :: lowerCaps x (i + 1) cs
+  let lowerCaps (x i : ℕ) (cs : List ℕ) : List ℕ :=
+    List.rec (motive := fun _ => ℕ → List ℕ) (fun _ => [])
+      (fun c _ ih i => min c (x - distance i) :: ih (i + 1)) cs i
 
   have lowerCaps_ok {xs cs : List ℕ} (hcap : capped xs cs) (x i : ℕ)
       (hgap : ∀ j (hj : j < xs.length), xs[j] + distance (i + j) ≤ x) :
@@ -496,10 +492,8 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
       exact False.elim (hx (hS (he ▸ mem_insert_self x T)))
     · exact Bool.eq_false_iff.mpr hb
 
-  let rec scan (sufficient accept : ℕ → Bool) (x : ℕ) : Bool :=
-    match x with
-    | 0 => false
-    | x + 1 => if sufficient (x + 1) then accept (x + 1) || scan sufficient accept x else false
+  let scan (sufficient accept : ℕ → Bool) (c : ℕ) : Bool :=
+    Nat.rec false (fun x ih => if sufficient (x + 1) then accept (x + 1) || ih else false) c
 
   have scan_complete (sufficient accept : ℕ → Bool) {x c : ℕ}
       (hx : 0 < x) (hxc : x ≤ c) (hs : ∀ y ≥ x, sufficient y = true)
@@ -517,15 +511,17 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
     decide (511 ≤ s + x + next.sum) &&
       decide (87381 ≤ q + x ^ 2 + (next.map (fun y => y ^ 2)).sum)
 
-  let rec walk (fuel : ℕ) (caps : List ℕ) (bits s q : ℕ) : Bool :=
-    match fuel, caps with
-    | _, [] => true
-    | 0, _ :: _ => false
-    | k + 1, c :: cs =>
-      scan (sufficient cs s q) (fun x =>
-        let shifted := bits <<< x
-        (bits &&& shifted == 0) &&
-          walk k (lowerCaps x 1 cs) (bits ||| shifted) (s + x) (q + x ^ 2)) c
+  let walk (fuel : ℕ) (caps : List ℕ) (bits s q : ℕ) : Bool :=
+    Nat.rec (motive := fun _ => List ℕ → ℕ → ℕ → ℕ → Bool)
+      (fun caps _ _ _ => match caps with | [] => true | _ :: _ => false)
+      (fun _ ih caps bits s q =>
+        match caps with
+        | [] => true
+        | c :: cs => scan (sufficient cs s q) (fun x =>
+            let shifted := bits <<< x
+            (bits &&& shifted == 0) &&
+              ih (lowerCaps x 1 cs) (bits ||| shifted) (s + x) (q + x ^ 2)) c)
+      fuel caps bits s q
 
   have walk_complete {xs cs p : List ℕ} (s q : ℕ)
       (hcap : capped xs cs) (hgap : GapList xs)
@@ -535,18 +531,23 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
       walk xs.length cs (subsetMask p) s q = true := by
     induction xs generalizing cs p s q with
     | nil => cases cs with
-      | nil => rw [walk]
+      | nil => rfl
       | cons _ _ => exact False.elim hcap
     | cons x xs ih =>
       cases cs with
       | nil => exact False.elim hcap
       | cons c cs =>
-        rw [List.length_cons, walk]
+        rw [List.length_cons]
+        dsimp only [walk]
         have hg (y : ℕ) (hy : x ≤ y) : capped xs (lowerCaps y 1 cs) :=
           lowerCaps_ok hcap.2 y 1 fun j hj => by
             rw [Nat.add_comm 1 j]
             exact (hgap.1 j hj).trans hy
-        apply scan_complete _ _ (hpos x (by simp)) hcap.1
+        refine scan_complete (sufficient cs s q) (fun y =>
+          let shifted := subsetMask p <<< y
+          (subsetMask p &&& shifted == 0) &&
+            walk xs.length (lowerCaps y 1 cs) (subsetMask p ||| shifted) (s + y) (q + y ^ 2))
+          (hpos x (by simp)) hcap.1 ?_ ?_
         · intro y hy
           obtain ⟨hst, hqt⟩ := cap_moments (hg y hy)
           have hyq := Nat.pow_le_pow_left hy 2
@@ -583,7 +584,7 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
       exact ⟨hb x (by simp), ih fun a ha => hb a (List.mem_cons_of_mem _ ha)⟩
 
   let startCaps (m : ℕ) : List ℕ :=
-    lowerCaps m 1 (105 :: lowerCaps 105 1 (List.replicate 7 160))
+    lowerCaps m 1 (102 :: lowerCaps 102 1 (List.replicate 7 160))
 
   let smallSecond (m : ℕ) : Bool :=
     walk 8 (startCaps m) (subsetMask [m]) m (m ^ 2)
@@ -621,7 +622,8 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
   have hval : (↑(List.ofFn f) : Multiset ℕ) = A.val := by
     rw [← hset]
     change (↑(List.ofFn f) : Multiset ℕ) = (↑(List.ofFn f) : Multiset ℕ).dedup
-    exact (Multiset.dedup_eq_self.mpr (Multiset.nodup_coe.mpr hnd)).symm
+    have hn' : (↑(List.ofFn f) : Multiset ℕ).Nodup := by exact hnd
+    exact (Multiset.dedup_eq_self.mpr hn').symm
   have hsum : (List.ofFn f).sum = A.sum id := by
     change (↑(List.ofFn f) : Multiset ℕ).sum = (A.val.map id).sum
     rw [hval, Multiset.map_id]
@@ -634,9 +636,9 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
     obtain ⟨i, rfl⟩ := hcover ha
     exact hmin.trans (hf.antitone (Fin.zero_le i))
   have hupper : f 0 ≤ 160 := (mem_Icc.mp (ha (hmem 0))).2
-  change 106 ≤ f 1
+  change 103 ≤ f 1
   by_contra! hsmall
-  have hsmall' : f 1 ≤ 105 := by omega
+  have hsmall' : f 1 ≤ 102 := by omega
   let xs := List.ofFn (fun i : Fin 8 => f i.succ)
   let ys := List.ofFn (fun i : Fin 7 => f i.succ.succ)
   have hxs : List.ofFn f = f 0 :: xs := by rw [List.ofFn_succ]
@@ -648,14 +650,21 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
       exact (mem_Icc.mp (ha (hmem i.succ.succ))).2)
   rw [hxs] at hgap hnd hset hsum hsq
   have hxgap : GapList (f 1 :: ys) := hys ▸ hgap.2
-  have hmid : capped xs (105 :: lowerCaps 105 1 (List.replicate 7 160)) := by
+  have hmid : capped xs (102 :: lowerCaps 102 1 (List.replicate 7 160)) := by
     rw [hys]
-    refine ⟨hsmall', lowerCaps_ok hcapLast 105 1 fun j hj => ?_⟩
-    rw [Nat.add_comm 1 j]
-    exact (hxgap.1 j hj).trans hsmall'
-  have hcap : capped xs (startCaps (f 0)) := lowerCaps_ok hmid (f 0) 1 fun j hj => by
-    rw [Nat.add_comm 1 j]
-    exact hgap.1 j hj
+    have htail : capped ys (lowerCaps 102 1 (List.replicate 7 160)) := by
+      refine lowerCaps_ok (xs := ys) (cs := List.replicate 7 160) hcapLast 102 1 ?_
+      intro j hj
+      rw [Nat.add_comm 1 j]
+      exact (hxgap.1 j hj).trans hsmall'
+    exact ⟨hsmall', htail⟩
+  have hcap : capped xs (startCaps (f 0)) := by
+    have htail : capped xs (lowerCaps (f 0) 1 (102 :: lowerCaps 102 1 (List.replicate 7 160))) := by
+      refine lowerCaps_ok (xs := xs) (cs := 102 :: lowerCaps 102 1 (List.replicate 7 160)) hmid (f 0) 1 ?_
+      intro j hj
+      rw [Nat.add_comm 1 j]
+      exact hgap.1 j hj
+    exact htail
   have hp : (xs ++ [f 0]).Perm (f 0 :: xs) := List.perm_middle
   have heq : (xs ++ [f 0]).toFinset = A := by
     rw [← hset]
@@ -666,33 +675,34 @@ private theorem second_large {A : Finset ℕ} (ha : A ⊆ Icc 1 160) (hc : A.car
       have hax : x ∈ A := hset ▸ List.mem_toFinset.mpr (List.mem_cons_of_mem _ hx)
       exact (mem_Icc.mp (ha hax)).1
     have hdis : DistinctSums (xs ++ [f 0]).toFinset := by rwa [heq]
-    refine walk_complete (f 0) ((f 0) ^ 2) hcap hgap.2 hpos (hp.nodup_iff.mpr hnd) hdis ?_ ?_
-    · simpa only [List.sum_cons, hsum] using hs
-    · simpa only [List.map_cons, List.sum_cons, hsq] using hq
+    refine walk_complete (xs := xs) (cs := startCaps (f 0)) (p := [f 0])
+      (f 0) ((f 0) ^ 2) hcap hgap.2 hpos (hp.nodup_iff.mpr hnd) hdis ?_ ?_
+    · change 511 ≤ (f 0 :: xs).sum
+      rwa [hsum]
+    · change 87381 ≤ ((f 0 :: xs).map (fun x => x ^ 2)).sum
+      rwa [hsq]
   have htrue : smallSecond (f 0) = true := by
     have hlen : xs.length = 8 := List.length_ofFn
     simpa only [smallSecond, hlen] using hvalid
   have hmCases : f 0 = 157 ∨ f 0 = 158 ∨ f 0 = 159 ∨ f 0 = 160 := by omega
-  rcases hmCases with hx | hx | hx | hx
-  · rw [hx, smallSecond_157] at htrue
-    contradiction
-  · rw [hx, smallSecond_158] at htrue
-    contradiction
-  · rw [hx, smallSecond_159] at htrue
-    contradiction
-  · rw [hx, smallSecond_160] at htrue
-    contradiction
+  have hfalse : smallSecond (f 0) = false := by
+    rcases hmCases with hx | hx | hx | hx
+    · exact hx.symm ▸ smallSecond_157
+    · exact hx.symm ▸ smallSecond_158
+    · exact hx.symm ▸ smallSecond_159
+    · exact hx.symm ▸ smallSecond_160
+  exact Bool.false_ne_true (hfalse.symm.trans htrue)
 
-/-- Maxima 157 and 158 after eliminating second-largest elements at most 105. -/
+/-- Maxima 157 and 158 after eliminating second-largest elements at most 102. -/
 def H1 : Prop :=
   ∀ A : Finset ℕ, A ⊆ Icc 1 158 → (∃ x ∈ A, 157 ≤ x) → A.card = 9 →
-    87381 ≤ (∑ x ∈ A, x ^ 2) → 511 ≤ A.sum id → 2 ≤ (A.filter (106 ≤ ·)).card →
+    87381 ≤ (∑ x ∈ A, x ^ 2) → 511 ≤ A.sum id → 2 ≤ (A.filter (103 ≤ ·)).card →
     ∃ S ⊆ A, ∃ T ⊆ A, S ≠ T ∧ S.sum id = T.sum id
 
-/-- Maxima 159 and 160 after eliminating second-largest elements at most 105. -/
+/-- Maxima 159 and 160 after eliminating second-largest elements at most 102. -/
 def H2 : Prop :=
   ∀ A : Finset ℕ, A ⊆ Icc 1 160 → (∃ x ∈ A, 159 ≤ x) → A.card = 9 →
-    87381 ≤ (∑ x ∈ A, x ^ 2) → 511 ≤ A.sum id → 2 ≤ (A.filter (106 ≤ ·)).card →
+    87381 ≤ (∑ x ∈ A, x ^ 2) → 511 ≤ A.sum id → 2 ≤ (A.filter (103 ≤ ·)).card →
     ∃ S ⊆ A, ∃ T ⊆ A, S ≠ T ∧ S.sum id = T.sum id
 
 theorem main : H1 → H2 → OMA.R_Erdos1_erdos_1_variants_least_N_9_R2_H2_R1.H2 := by
@@ -704,10 +714,10 @@ theorem main : H1 → H2 → OMA.R_Erdos1_erdos_1_variants_least_N_9_R2_H2_R1.H2
     by_contra hne
     exact hw ⟨S, hS, T, hT, hne, hst⟩
   let e := A.orderIsoOfFin hc
-  have h7 : 106 ≤ (e (7 : Fin 9)).val := second_large ha hc hm hd hs hq
+  have h7 : 103 ≤ (e (7 : Fin 9)).val := second_large ha hc hm hd hs hq
   have hlt : (e (7 : Fin 9)).val < (e (8 : Fin 9)).val := e.strictMono (by decide)
   have hf : ({(e (7 : Fin 9)).val, (e (8 : Fin 9)).val} : Finset ℕ) ⊆
-      A.filter (106 ≤ ·) := by
+      A.filter (103 ≤ ·) := by
     intro a h
     obtain rfl | h := mem_insert.mp h
     · exact mem_filter.mpr ⟨(e (7 : Fin 9)).property, h7⟩
